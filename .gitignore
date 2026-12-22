@@ -1,0 +1,18 @@
+# Dependencies
+node_modules/
+client/node_modules/
+server/node_modules/
+
+# Build output
+client/dist/
+
+# Secrets & local database files (NEVER commit these!)
+.env
+server/.env
+client/.env
+server/data/
+
+# OS & logs
+.DS_Store
+*.log
+npm-debug.log*

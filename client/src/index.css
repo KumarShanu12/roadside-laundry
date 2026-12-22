@@ -1,0 +1,257 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-display: 'Plus Jakarta Sans', system-ui, sans-serif;
+    --font-sans: 'Inter', system-ui, sans-serif;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+/* ---------- Custom FreshFold Interactive Button Polish ---------- */
+.btn-sheen {
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-sheen::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -120%;
+  width: 60%;
+  height: 100%;
+  background: linear-gradient(
+    120deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.34) 50%,
+    transparent 100%
+  );
+  transform: skewX(-22deg);
+  transition: left 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.btn-sheen:hover::after {
+  left: 140%;
+}
+
+@keyframes ripple-expand {
+  to {
+    transform: scale(4);
+    opacity: 0;
+  }
+}
+
+.ripple-dot {
+  position: absolute;
+  border-radius: 9999px;
+  transform: scale(0);
+  animation: ripple-expand 580ms cubic-bezier(0.22, 1, 0.36, 1);
+  background: rgba(255, 255, 255, 0.42);
+  pointer-events: none;
+}
+
+@keyframes float-slow {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-9px);
+  }
+}
+
+.animate-float-slow {
+  animation: float-slow 5.5s ease-in-out infinite;
+}
+
+.animate-float-delayed {
+  animation: float-slow 6.4s ease-in-out 1.4s infinite;
+}
+
+@keyframes gradient-pan {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.bg-animated-hero {
+  background: radial-gradient(circle at 15% 20%, rgba(6, 182, 212, 0.22), transparent 42%),
+              radial-gradient(circle at 85% 15%, rgba(79, 70, 229, 0.18), transparent 40%),
+              radial-gradient(circle at 60% 85%, rgba(16, 185, 129, 0.15), transparent 42%),
+              linear-gradient(135deg, #071324 0%, #0b2239 48%, #0d3347 100%);
+  background-size: 160% 160%;
+  animation: gradient-pan 16s ease infinite;
+}
+
+/* Custom sleek scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(14, 116, 144, 0.25);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(14, 116, 144, 0.45);
+}
+
+.glass-card {
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+/* ---------- GPU-Only Ultra-Fast Washing Clothes Animation ---------- */
+@keyframes drum-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes water-slosh {
+  0%, 100% {
+    transform: translateX(-6px) rotate(-2deg);
+  }
+  50% {
+    transform: translateX(6px) rotate(2deg);
+  }
+}
+
+@keyframes arm-wash {
+  0%, 100% {
+    transform: rotate(-8deg);
+  }
+  50% {
+    transform: rotate(12deg);
+  }
+}
+
+@keyframes bubble-rise {
+  0% {
+    transform: translateY(0) scale(0.7);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translateY(-42px) scale(1.15);
+    opacity: 0;
+  }
+}
+
+@keyframes sparkle-pop {
+  0%, 100% {
+    transform: scale(0.6) rotate(0deg);
+    opacity: 0.25;
+  }
+  50% {
+    transform: scale(1.15) rotate(18deg);
+    opacity: 1;
+  }
+}
+
+@keyframes person-bob {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+.anim-drum {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: drum-spin 2.8s linear infinite;
+  will-change: transform;
+}
+
+.anim-drum-fast {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: drum-spin 1.6s linear infinite;
+  will-change: transform;
+}
+
+.anim-water {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: water-slosh 2.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+.anim-arm {
+  transform-box: fill-box;
+  transform-origin: 18% 20%;
+  animation: arm-wash 1.4s ease-in-out infinite;
+  will-change: transform;
+}
+
+.anim-bob {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: person-bob 2.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+.anim-bubble-1 {
+  animation: bubble-rise 2.6s ease-out infinite;
+  will-change: transform, opacity;
+}
+
+.anim-bubble-2 {
+  animation: bubble-rise 3.1s ease-out 0.9s infinite;
+  will-change: transform, opacity;
+}
+
+.anim-bubble-3 {
+  animation: bubble-rise 2.4s ease-out 1.7s infinite;
+  will-change: transform, opacity;
+}
+
+.anim-sparkle-1 {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sparkle-pop 2.1s ease-in-out infinite;
+}
+
+.anim-sparkle-2 {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sparkle-pop 2.5s ease-in-out 0.8s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-drum,
+  .anim-drum-fast,
+  .anim-water,
+  .anim-arm,
+  .anim-bob,
+  .anim-bubble-1,
+  .anim-bubble-2,
+  .anim-bubble-3,
+  .anim-sparkle-1,
+  .anim-sparkle-2,
+  .animate-float-slow,
+  .animate-float-delayed {
+    animation: none !important;
+  }
+}
