@@ -5,7 +5,7 @@ build:
     build:
       - export MONGOMS_DISABLE_POSTINSTALL=1
       - npm --prefix server ci --omit=dev
-      - npm --prefix client ci --legacy-peer-deps
+      - npm --prefix client ci --include=dev --legacy-peer-deps
       - npm --prefix client run build
 run:
   runtime-version: 20

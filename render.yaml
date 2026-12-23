@@ -3,7 +3,7 @@ services:
     name: roadside-laundry
     runtime: node
     plan: free
-    buildCommand: MONGOMS_DISABLE_POSTINSTALL=1 npm --prefix server ci --omit=dev && npm --prefix client ci --legacy-peer-deps && npm --prefix client run build
+    buildCommand: MONGOMS_DISABLE_POSTINSTALL=1 npm --prefix server ci --omit=dev && npm --prefix client ci --include=dev --legacy-peer-deps && npm --prefix client run build
     startCommand: node server/src/server.js
     healthCheckPath: /api/health
     envVars:
