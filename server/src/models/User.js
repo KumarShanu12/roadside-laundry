@@ -25,7 +25,7 @@ const userSchema = new mongoose.Schema(
     },
     authProvider: {
       type: String,
-      enum: ['local', 'google', 'facebook', 'instagram'],
+      enum: ['local', 'google'],
       default: 'local',
     },
     providerId: { type: String, default: '' },

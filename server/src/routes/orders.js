@@ -187,7 +187,9 @@ router.post('/', protect, async (req, res) => {
         },
       ],
       paymentMethod: ['Card', 'UPI', 'Cash on Delivery'].includes(paymentMethod) ? paymentMethod : 'Card',
-      paymentStatus: paymentMethod === 'Cash on Delivery' ? 'pending' : 'paid',
+      paymentStatus: 'pending',
+      paymentProvider: paymentMethod === 'Cash on Delivery' ? 'cod' : paymentMethod === 'UPI' ? 'upi' : 'card',
+      paymentRef: '',
       assignedDriver: 'Unassigned',
       rewardPointsEarned,
     });

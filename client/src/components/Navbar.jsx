@@ -2,10 +2,12 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Sparkles, Moon, Sun, LogOut, LayoutDashboard, ShieldCheck, Menu, X } from 'lucide-react';
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { useLang, LANGUAGES } from '../context/LanguageContext';
 import InteractiveButton from './InteractiveButton';
 
 export default function Navbar() {
   const { user, isAdmin, logout, darkMode, toggleDarkMode } = useAuth();
+  const { lang, setLang, t } = useLang();
   const navigate = useNavigate();
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -36,8 +38,8 @@ export default function Navbar() {
             <span className="font-display font-extrabold text-lg tracking-tight text-slate-900 dark:text-white">
               Roadside<span className="text-cyan-600 dark:text-cyan-400"> Laundry</span>
             </span>
-            <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">
-              Garment Care
+            <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+              {t('brandSub')}
             </span>
           </div>
         </Link>
@@ -46,15 +48,15 @@ export default function Navbar() {
         {isLanding && (
           <nav className="hidden md:flex items-center gap-1 bg-slate-100/80 dark:bg-slate-800/70 p-1 rounded-full border border-slate-200/60 dark:border-slate-700/60">
             {[
-              { label: 'Services', href: '#services' },
-              { label: 'How It Works', href: '#how-it-works' },
-              { label: 'Reviews', href: '#reviews' },
-              { label: 'Offers', href: '#offers' },
+              { label: t('navServices'), href: '#services' },
+              { label: t('navHow'), href: '#how-it-works' },
+              { label: t('navReviews'), href: '#reviews' },
+              { label: t('navOffers'), href: '#offers' },
             ].map((item) => (
               <a
-                key={item.label}
+                key={item.href}
                 href={item.href}
-                className="px-4 py-1.5 rounded-full text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-cyan-700 dark:hover:text-cyan-300 hover:bg-white dark:hover:bg-slate-900 transition-all"
+                className="px-3.5 py-1.5 rounded-full text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-cyan-700 dark:hover:text-cyan-300 hover:bg-white dark:hover:bg-slate-900 transition-all"
               >
                 {item.label}
               </a>
@@ -63,7 +65,29 @@ export default function Navbar() {
         )}
 
         {/* Actions */}
-        <div className="hidden md:flex items-center gap-2.5">
+        <div className="hidden md:flex items-center gap-2">
+          {/* Language Switcher (English / हिन्दी / भोजपुरी) */}
+          <div
+            className="inline-flex items-center p-0.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+            role="group"
+            aria-label="Select Language"
+          >
+            {LANGUAGES.map((l) => (
+              <button
+                key={l.code}
+                type="button"
+                title={l.full}
+                onClick={() => setLang(l.code)}
+                className={`px-2 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${
+                  lang === l.code
+                    ? 'bg-cyan-600 text-white shadow-sm'
+                    : 'text-slate-500 dark:text-slate-300 hover:text-cyan-700'
+                }`}
+              >
+                {l.label}
+              </button>
+            ))}
+          </div>
           <button
             onClick={toggleDarkMode}
             title={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
@@ -80,7 +104,7 @@ export default function Navbar() {
                 icon={isAdmin ? ShieldCheck : LayoutDashboard}
                 onClick={() => navigate(isAdmin ? '/admin' : '/dashboard')}
               >
-                {isAdmin ? 'Admin Console' : 'My Dashboard'}
+                {isAdmin ? t('adminConsole') : t('myDashboard')}
               </InteractiveButton>
 
               <div className="flex items-center gap-2 pl-2 border-l border-slate-200 dark:border-slate-700">
@@ -115,14 +139,14 @@ export default function Navbar() {
                 onClick={() => navigate('/login?role=admin')}
                 icon={ShieldCheck}
               >
-                Admin Login
+                {t('adminLogin')}
               </InteractiveButton>
               <InteractiveButton
                 variant="primary"
                 size="sm"
                 onClick={() => navigate('/login')}
               >
-                Sign In / Book
+                {t('signInBook')}
               </InteractiveButton>
             </>
           )}
@@ -148,6 +172,22 @@ export default function Navbar() {
       {/* Mobile Drawer */}
       {mobileOpen && (
         <div className="md:hidden border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-4 space-y-2.5 shadow-xl">
+          <div className="flex items-center gap-1.5 pb-2 border-b border-slate-100 dark:border-slate-800">
+            {LANGUAGES.map((l) => (
+              <button
+                key={l.code}
+                type="button"
+                onClick={() => setLang(l.code)}
+                className={`flex-1 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer ${
+                  lang === l.code
+                    ? 'bg-cyan-600 text-white border-cyan-500'
+                    : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
+                }`}
+              >
+                {l.full}
+              </button>
+            ))}
+          </div>
           {isLanding && (
             <div className="flex flex-col gap-1 pb-2 border-b border-slate-100 dark:border-slate-800">
               {['Services', 'How It Works', 'Reviews', 'Offers'].map((label) => (

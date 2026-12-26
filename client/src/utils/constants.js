@@ -124,7 +124,11 @@ export const QUICK_PRESETS = [
   },
 ];
 
-export const formatMoney = (value) => `$${Number(value || 0).toFixed(2)}`;
+// Indian Rupee (INR) display conversion (matches USD_TO_INR_RATE=85 on backend UPI/Razorpay)
+export const INR_RATE = 85;
+export const toInr = (usdValue) => Math.round(Number(usdValue || 0) * INR_RATE);
+export const formatMoney = (value) =>
+  `₹${toInr(value).toLocaleString('en-IN')}`;
 
 export const formatDate = (iso) => {
   if (!iso) return '—';

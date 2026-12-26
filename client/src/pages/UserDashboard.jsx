@@ -29,15 +29,20 @@ import {
   Calendar,
   ArrowRight,
   XCircle,
+  LocateFixed,
 } from 'lucide-react';
 import { api } from '../api';
 import { useAuth } from '../context/AuthContext';
+import { useLang } from '../context/LanguageContext';
 import Navbar from '../components/Navbar';
 import InteractiveButton from '../components/InteractiveButton';
 import ServiceIcon from '../components/ServiceIcon';
 import WashingScene from '../components/WashingScene';
+import PaymentModal from '../components/PaymentModal';
 import { StatusBadge, StatusStepper } from '../components/StatusBadge';
 import Modal from '../components/Modal';
+import { detectCurrentAddress } from '../utils/geolocation';
+import { useSeo } from '../utils/useSeo';
 import {
   SERVICE_CATEGORIES,
   TIME_SLOTS,
@@ -51,7 +56,13 @@ import {
 const todayISO = () => new Date().toISOString().split('T')[0];
 
 export default function UserDashboard() {
+  useSeo({
+    title: 'My Dashboard — Roadside Laundry',
+    description: 'Book doorstep laundry pickup, pay via UPI or Card, and track every wash live.',
+    robots: 'noindex, nofollow',
+  });
   const { user, setUser, refreshUser } = useAuth();
+  const { t } = useLang();
   const [searchParams, setSearchParams] = useSearchParams();
   const [activeTab, setActiveTab] = useState(searchParams.get('tab') || 'overview');
 
@@ -100,6 +111,11 @@ export default function UserDashboard() {
     instructions: '',
     isDefault: false,
   });
+  const [locating, setLocating] = useState(false);
+
+  // Payment modal state
+  const [payOrder, setPayOrder] = useState(null);
+  const [payIntent, setPayIntent] = useState(null);
 
   // Profile state
   const [profileForm, setProfileForm] = useState({
@@ -249,6 +265,45 @@ export default function UserDashboard() {
     }
   };
 
+  const openPaymentForOrder = async (order) => {
+    try {
+      const { data } = await api.post('/payments/create-intent', { orderId: order._id });
+      setPayOrder(order);
+      setPayIntent(data);
+    } catch (err) {
+      toast.error(err.message);
+    }
+  };
+
+  const handleUseCurrentLocation = async (target = 'modal') => {
+    setLocating(true);
+    try {
+      const detected = await detectCurrentAddress();
+      if (target === 'manual') {
+        setManualAddress((prev) => ({
+          ...prev,
+          street: detected.street,
+          city: detected.city,
+          zip: detected.zip,
+          instructions: detected.instructions || prev.instructions,
+        }));
+      } else {
+        setNewAddress((prev) => ({
+          ...prev,
+          street: detected.street,
+          city: detected.city,
+          zip: detected.zip,
+          instructions: detected.instructions || prev.instructions,
+        }));
+      }
+      toast.success(`Location detected: ${detected.street}, ${detected.city}`);
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setLocating(false);
+    }
+  };
+
   const handlePlaceOrder = async () => {
     if (cartItems.length === 0) {
       return toast.error('Add at least one garment or service first.');
@@ -288,7 +343,11 @@ export default function UserDashboard() {
       setExpress(false);
       setAddons({ ecoDetergent: false, stainTreatment: false, hangerDelivery: false });
       await Promise.all([loadData(), refreshUser()]);
-      switchTab('orders');
+      if (paymentMethod !== 'Cash on Delivery') {
+        await openPaymentForOrder(data.order);
+      } else {
+        switchTab('orders');
+      }
     } catch (err) {
       toast.error(err.message);
     } finally {
@@ -412,21 +471,21 @@ export default function UserDashboard() {
   }, [services, category]);
 
   const TABS = [
-    { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+    { id: 'overview', label: t('tabOverview'), icon: LayoutDashboard },
     {
       id: 'book',
-      label: 'Book Pickup',
+      label: t('tabBook'),
       icon: PlusCircle,
       badge: cartItems.reduce((s, i) => s + i.quantity, 0) || null,
     },
     {
       id: 'orders',
-      label: 'My Orders',
+      label: t('tabOrders'),
       icon: Package,
       badge: metrics.active.length || null,
     },
-    { id: 'addresses', label: 'Addresses', icon: MapPin },
-    { id: 'preferences', label: 'Preferences', icon: Settings },
+    { id: 'addresses', label: t('tabAddresses'), icon: MapPin },
+    { id: 'preferences', label: t('tabPreferences'), icon: Settings },
   ];
 
   const latestActiveOrder = metrics.active[0];
@@ -440,7 +499,7 @@ export default function UserDashboard() {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
           <div>
             <h1 className="font-display font-extrabold text-2xl sm:text-3xl tracking-tight">
-              Hello, {user?.name?.split(' ')[0]} <span className="inline-block">✨</span>
+              {t('hello')}, {user?.name?.split(' ')[0]} ji <span className="inline-block">🙏</span>
             </h1>
             <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
               Manage your pickups, track every cycle live, and enjoy reward perks.
@@ -449,14 +508,14 @@ export default function UserDashboard() {
           <div className="flex items-center gap-2.5">
             <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 text-amber-800 dark:text-amber-300 text-sm font-bold">
               <Award className="w-4 h-4" />
-              {user?.rewardPoints || 0} Reward Points
+              {user?.rewardPoints || 0} {t('rewardPoints')}
             </div>
             <InteractiveButton
               variant="primary"
               icon={PlusCircle}
               onClick={() => switchTab('book')}
             >
-              New Pickup
+              {t('newPickup')}
             </InteractiveButton>
           </div>
         </div>
@@ -887,25 +946,41 @@ export default function UserDashboard() {
                         </div>
                       </div>
                     ) : (
-                      <div className="grid sm:grid-cols-2 gap-3">
-                        <input
-                          placeholder="Street Address & Apt"
-                          value={manualAddress.street}
-                          onChange={(e) => setManualAddress({ ...manualAddress, street: e.target.value })}
-                          className="sm:col-span-2 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm"
-                        />
-                        <input
-                          placeholder="City"
-                          value={manualAddress.city}
-                          onChange={(e) => setManualAddress({ ...manualAddress, city: e.target.value })}
-                          className="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm"
-                        />
-                        <input
-                          placeholder="ZIP Code"
-                          value={manualAddress.zip}
-                          onChange={(e) => setManualAddress({ ...manualAddress, zip: e.target.value })}
-                          className="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm"
-                        />
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <label className="text-xs font-semibold text-slate-500">
+                            Pickup Address
+                          </label>
+                          <InteractiveButton
+                            size="xs"
+                            variant="secondary"
+                            icon={LocateFixed}
+                            loading={locating}
+                            onClick={() => handleUseCurrentLocation('manual')}
+                          >
+                            Use Current Location
+                          </InteractiveButton>
+                        </div>
+                        <div className="grid sm:grid-cols-2 gap-3">
+                          <input
+                            placeholder="Street Address & Apt"
+                            value={manualAddress.street}
+                            onChange={(e) => setManualAddress({ ...manualAddress, street: e.target.value })}
+                            className="sm:col-span-2 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm"
+                          />
+                          <input
+                            placeholder="City & State"
+                            value={manualAddress.city}
+                            onChange={(e) => setManualAddress({ ...manualAddress, city: e.target.value })}
+                            className="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm"
+                          />
+                          <input
+                            placeholder="PIN / ZIP Code"
+                            value={manualAddress.zip}
+                            onChange={(e) => setManualAddress({ ...manualAddress, zip: e.target.value })}
+                            className="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm"
+                          />
+                        </div>
                       </div>
                     )}
 
@@ -946,7 +1021,7 @@ export default function UserDashboard() {
                 <div className="lg:col-span-4 lg:sticky lg:top-24">
                   <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl p-6 space-y-5">
                     <div className="flex items-center justify-between">
-                      <h3 className="font-display font-bold text-lg">Order Summary</h3>
+                      <h3 className="font-display font-bold text-lg">{t('orderSummary')}</h3>
                       {cartItems.length > 0 && (
                         <button
                           onClick={() => setCart({})}
@@ -1053,7 +1128,7 @@ export default function UserDashboard() {
                       icon={Sparkles}
                       onClick={handlePlaceOrder}
                     >
-                      Place Pickup Order
+                      {t('placeOrder')}
                     </InteractiveButton>
                     <p className="text-[11px] text-center text-slate-400">
                       You&apos;ll earn <strong>+{Math.round(pricing.total)} reward pts</strong> on this order!
@@ -1148,6 +1223,16 @@ export default function UserDashboard() {
                               .join(' • ')}
                           </div>
                           <div className="flex flex-wrap gap-2">
+                            {order.paymentStatus === 'pending' && order.status !== 'cancelled' && (
+                              <InteractiveButton
+                                size="xs"
+                                variant="emerald"
+                                icon={Smartphone}
+                                onClick={() => openPaymentForOrder(order)}
+                              >
+                                {order.paymentMethod === 'Cash on Delivery' ? 'Pay via UPI' : 'Pay Now'}
+                              </InteractiveButton>
+                            )}
                             <InteractiveButton
                               size="xs"
                               variant="secondary"
@@ -1354,6 +1439,20 @@ export default function UserDashboard() {
         subtitle="Where should our courier collect your garments?"
       >
         <form onSubmit={handleAddAddress} className="space-y-4">
+          <div className="flex items-center justify-between gap-2 p-3 rounded-2xl bg-cyan-50/70 dark:bg-cyan-500/10 border border-cyan-200/70 dark:border-cyan-500/30">
+            <span className="text-xs font-medium text-cyan-900 dark:text-cyan-200">
+              Auto-fill using your device GPS
+            </span>
+            <InteractiveButton
+              size="xs"
+              variant="primary"
+              icon={LocateFixed}
+              loading={locating}
+              onClick={() => handleUseCurrentLocation('modal')}
+            >
+              Detect Location
+            </InteractiveButton>
+          </div>
           <div className="grid sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-slate-500 mb-1">Label</label>
@@ -1439,6 +1538,11 @@ export default function UserDashboard() {
               <StatusBadge status={receiptOrder.status} />
               <span className="text-xs font-semibold text-slate-500">
                 Payment: {receiptOrder.paymentMethod} ({receiptOrder.paymentStatus})
+                {receiptOrder.paymentRef && (
+                  <span className="block text-[10px] font-mono text-emerald-600">
+                    Ref: {receiptOrder.paymentRef}
+                  </span>
+                )}
               </span>
             </div>
 
@@ -1518,6 +1622,24 @@ export default function UserDashboard() {
           </div>
         )}
       </Modal>
+
+      {/* UPI / Razorpay Payment Modal */}
+      <PaymentModal
+        open={Boolean(payOrder && payIntent)}
+        onClose={() => {
+          setPayOrder(null);
+          setPayIntent(null);
+          switchTab('orders');
+        }}
+        order={payOrder}
+        intent={payIntent}
+        onVerified={async () => {
+          setPayOrder(null);
+          setPayIntent(null);
+          await loadData();
+          switchTab('orders');
+        }}
+      />
     </div>
   );
 }

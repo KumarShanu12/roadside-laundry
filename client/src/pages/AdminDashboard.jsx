@@ -23,6 +23,7 @@ import {
   Mail,
   Send,
   ExternalLink,
+  MessageCircle,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -53,6 +54,7 @@ import {
   formatDateTime,
   getNextStatus,
 } from '../utils/constants';
+import { useSeo } from '../utils/useSeo';
 
 const CHART_COLORS = ['#06b6d4', '#6366f1', '#10b981', '#f59e0b', '#8b5cf6', '#f43f5e', '#0ea5e9'];
 
@@ -70,6 +72,11 @@ const ICON_OPTIONS = [
 ];
 
 export default function AdminDashboard() {
+  useSeo({
+    title: 'Admin Console — Roadside Laundry',
+    description: 'Operations, analytics, order management, services, promos, and email logs.',
+    robots: 'noindex, nofollow',
+  });
   const [activeTab, setActiveTab] = useState('overview');
   const [loading, setLoading] = useState(true);
 
@@ -83,6 +90,9 @@ export default function AdminDashboard() {
   const [previewEmail, setPreviewEmail] = useState(null);
   const [testEmailTo, setTestEmailTo] = useState('');
   const [sendingTest, setSendingTest] = useState(false);
+  const [waLogs, setWaLogs] = useState([]);
+  const [waScheduler, setWaScheduler] = useState(null);
+  const [sendingWaBlast, setSendingWaBlast] = useState(false);
 
   // Order filters & modal
   const [orderSearch, setOrderSearch] = useState('');
@@ -119,13 +129,14 @@ export default function AdminDashboard() {
 
   const loadAll = useCallback(async () => {
     try {
-      const [statsRes, ordersRes, srvRes, custRes, promoRes, mailRes] = await Promise.all([
+      const [statsRes, ordersRes, srvRes, custRes, promoRes, mailRes, waRes] = await Promise.all([
         api.get('/admin/stats'),
         api.get('/orders'),
         api.get('/services?all=true'),
         api.get('/admin/customers'),
         api.get('/promos?all=true'),
         api.get('/admin/emails'),
+        api.get('/admin/whatsapp'),
       ]);
       setStats(statsRes.data);
       setOrders(ordersRes.data.orders || []);
@@ -134,6 +145,8 @@ export default function AdminDashboard() {
       setPromos(promoRes.data.promos || []);
       setEmailLogs(mailRes.data.emails || []);
       setMailerInfo(mailRes.data.mailer || null);
+      setWaLogs(waRes.data.logs || []);
+      setWaScheduler(waRes.data.scheduler || null);
     } catch (err) {
       toast.error(err.message);
     } finally {
@@ -354,6 +367,19 @@ export default function AdminDashboard() {
     }
   };
 
+  const handleSendSaturdayBlast = async () => {
+    setSendingWaBlast(true);
+    try {
+      const { data } = await api.post('/admin/whatsapp/send-now');
+      toast.success(`Processed Saturday reminder for ${data.count} customer(s)!`);
+      loadAll();
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setSendingWaBlast(false);
+    }
+  };
+
   const filteredOrders = useMemo(() => {
     return orders.filter((o) => {
       if (orderStatus !== 'all' && o.status !== orderStatus) return false;
@@ -376,6 +402,7 @@ export default function AdminDashboard() {
     { id: 'customers', label: 'Customers', icon: Users },
     { id: 'promos', label: 'Promo Codes', icon: Tag },
     { id: 'emails', label: 'Email Logs', icon: Mail, badge: emailLogs.length || null },
+    { id: 'whatsapp', label: 'WhatsApp 9AM', icon: MessageCircle, badge: waLogs.length || null },
   ];
 
   return (
@@ -515,7 +542,7 @@ export default function AdminDashboard() {
                         <h3 className="font-display font-bold text-lg flex items-center gap-2">
                           <TrendingUp className="w-4 h-4 text-emerald-500" /> 7-Day Revenue Trend
                         </h3>
-                        <p className="text-xs text-slate-400">Daily order revenue (USD)</p>
+                        <p className="text-xs text-slate-400">Daily order revenue (₹ INR)</p>
                       </div>
                     </div>
                     <div className="h-64">
@@ -1199,6 +1226,101 @@ export default function AdminDashboard() {
                 </div>
               </div>
             )}
+            {/* ========== WHATSAPP SATURDAY 9 AM TAB ========== */}
+            {activeTab === 'whatsapp' && (
+              <div className="space-y-5">
+                <div className="rounded-3xl p-5 sm:p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2 mb-1">
+                      <h2 className="font-display font-bold text-lg flex items-center gap-2">
+                        <MessageCircle className="w-5 h-5 text-[#25D366]" /> Recurring Saturday 9:00 AM IST Reminder
+                      </h2>
+                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
+                        {waScheduler?.configured ? `LIVE (${waScheduler.provider})` : 'Queue + wa.me Mode'}
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-500 leading-relaxed max-w-2xl">
+                      Automatically targets every active customer with a saved mobile/WhatsApp number every{' '}
+                      <strong>Saturday at 9:00 AM IST</strong>. Next scheduled run:{' '}
+                      <strong className="text-slate-700 dark:text-slate-200">
+                        {waScheduler?.nextRunIso ? formatDateTime(waScheduler.nextRunIso) : 'Next Saturday 9:00 AM IST'}
+                      </strong>
+                      {!waScheduler?.configured && (
+                        <span> • Add Meta Cloud API or Twilio WhatsApp keys in server/.env for automatic push delivery.</span>
+                      )}
+                    </p>
+                  </div>
+                  <InteractiveButton
+                    variant="emerald"
+                    size="sm"
+                    icon={Send}
+                    loading={sendingWaBlast}
+                    onClick={handleSendSaturdayBlast}
+                  >
+                    Send Saturday Blast Now
+                  </InteractiveButton>
+                </div>
+
+                <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm text-left">
+                      <thead className="bg-slate-50 dark:bg-slate-800/70 text-[11px] uppercase tracking-wider text-slate-500 border-b border-slate-200 dark:border-slate-800">
+                        <tr>
+                          <th className="px-5 py-3.5">Customer</th>
+                          <th className="px-5 py-3.5">Phone</th>
+                          <th className="px-5 py-3.5">Type</th>
+                          <th className="px-5 py-3.5">Status</th>
+                          <th className="px-5 py-3.5">Created</th>
+                          <th className="px-5 py-3.5 text-right">Send</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                        {waLogs.map((log) => (
+                          <tr key={log._id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                            <td className="px-5 py-3.5 font-semibold text-xs">{log.recipientName || 'Customer'}</td>
+                            <td className="px-5 py-3.5 text-xs font-mono text-slate-600 dark:text-slate-300">{log.phone}</td>
+                            <td className="px-5 py-3.5 text-xs capitalize">{String(log.type || '').replace(/_/g, ' ')}</td>
+                            <td className="px-5 py-3.5">
+                              <span
+                                className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold capitalize ${
+                                  log.status === 'sent'
+                                    ? 'bg-emerald-100 text-emerald-700'
+                                    : log.status === 'failed'
+                                    ? 'bg-rose-100 text-rose-700'
+                                    : 'bg-amber-100 text-amber-800'
+                                }`}
+                              >
+                                {log.status}
+                              </span>
+                            </td>
+                            <td className="px-5 py-3.5 text-xs text-slate-400 whitespace-nowrap">{formatDateTime(log.createdAt)}</td>
+                            <td className="px-5 py-3.5 text-right">
+                              {log.waLink && (
+                                <a
+                                  href={log.waLink}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#25D366] hover:bg-[#1ebe5d] text-white text-[11px] font-bold transition"
+                                >
+                                  Send on WhatsApp <ExternalLink className="w-3 h-3" />
+                                </a>
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                        {waLogs.length === 0 && (
+                          <tr>
+                            <td colSpan={6} className="px-5 py-12 text-center text-slate-400">
+                              No WhatsApp reminders queued yet. Click <strong>Send Saturday Blast Now</strong> above to test!
+                            </td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            )}
           </>
         )}
       </main>
@@ -1263,6 +1385,7 @@ export default function AdminDashboard() {
               <div>
                 <label className="block text-xs font-semibold text-slate-500 mb-1">
                   Payment Status ({selectedOrder.paymentMethod})
+                  {selectedOrder.paymentRef ? ` • Ref: ${selectedOrder.paymentRef}` : ''}
                 </label>
                 <select
                   value={selectedOrder.paymentStatus}
@@ -1376,7 +1499,7 @@ export default function AdminDashboard() {
           </div>
           <div className="grid grid-cols-3 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-slate-500 mb-1">Price ($)</label>
+              <label className="block text-xs font-semibold text-slate-500 mb-1">Price (base unit)</label>
               <input
                 required
                 type="number"
@@ -1470,7 +1593,7 @@ export default function AdminDashboard() {
                 className="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm"
               >
                 <option value="percent">Percent (%)</option>
-                <option value="fixed">Fixed ($)</option>
+                <option value="fixed">Fixed</option>
               </select>
             </div>
           </div>
@@ -1478,7 +1601,7 @@ export default function AdminDashboard() {
             <label className="block text-xs font-semibold text-slate-500 mb-1">Description</label>
             <input
               required
-              placeholder="25% off orders over $30"
+              placeholder="25% off orders over ₹1,500"
               value={promoForm.description}
               onChange={(e) => setPromoForm({ ...promoForm, description: e.target.value })}
               className="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm"
@@ -1497,7 +1620,7 @@ export default function AdminDashboard() {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-500 mb-1">Min Order ($)</label>
+              <label className="block text-xs font-semibold text-slate-500 mb-1">Min Order</label>
               <input
                 type="number"
                 min="0"
@@ -1507,7 +1630,7 @@ export default function AdminDashboard() {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-500 mb-1">Max Off ($)</label>
+              <label className="block text-xs font-semibold text-slate-500 mb-1">Max Off</label>
               <input
                 type="number"
                 min="1"

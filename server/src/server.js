@@ -12,6 +12,8 @@ import orderRoutes from './routes/orders.js';
 import promoRoutes from './routes/promos.js';
 import adminRoutes from './routes/admin.js';
 import chatRoutes from './routes/chat.js';
+import paymentRoutes from './routes/payments.js';
+import { startWhatsAppScheduler } from './services/whatsappScheduler.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.join(__dirname, '../.env') });
@@ -29,7 +31,17 @@ app.use(
     credentials: true,
   })
 );
-app.use(express.json({ limit: '2mb' }));
+app.use(
+  express.json({
+    limit: '2mb',
+    verify: (req, _res, buf) => {
+      // Preserve raw body for Razorpay webhook HMAC verification
+      if (req.originalUrl === '/api/payments/webhook') {
+        req.rawBody = buf.toString('utf8');
+      }
+    },
+  })
+);
 app.use(morgan('dev'));
 
 app.get('/api/health', async (req, res) => {
@@ -48,6 +60,7 @@ app.use('/api/orders', orderRoutes);
 app.use('/api/promos', promoRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/chat', chatRoutes);
+app.use('/api/payments', paymentRoutes);
 
 // Return JSON 404 for unknown API routes
 app.use('/api/*', (req, res) => {
@@ -89,6 +102,7 @@ process.on('SIGTERM', () => shutdown('SIGTERM'));
 const start = async () => {
   try {
     await connectDatabase();
+    startWhatsAppScheduler();
     httpServer = app.listen(PORT, '0.0.0.0', () => {
       console.log(`🚀 Roadside Laundry API running on http://localhost:${PORT} [db: ${getDbMode()}]`);
     });

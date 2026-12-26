@@ -2,6 +2,12 @@ import express from 'express';
 import { db } from '../config/db.js';
 import { protect, adminOnly } from '../middleware/auth.js';
 import { getMailerStatus, sendTestEmail } from '../services/mailer.js';
+import { WhatsAppLog } from '../models/WhatsAppLog.js';
+import {
+  getNextSaturdayIst,
+  getWhatsAppProviderInfo,
+  runSaturdayWhatsAppBlast,
+} from '../services/whatsappScheduler.js';
 
 const router = express.Router();
 
@@ -154,6 +160,41 @@ router.delete('/emails/:id', async (req, res) => {
   const ok = await db.deleteEmailLog(req.params.id);
   if (!ok) return res.status(404).json({ message: 'Email log not found.' });
   res.json({ success: true });
+});
+
+// GET /api/admin/whatsapp — Saturday 9 AM IST scheduler status & logs
+router.get('/whatsapp', async (req, res) => {
+  try {
+    const logs = await WhatsAppLog.find().sort({ createdAt: -1 }).limit(80);
+    res.json({
+      logs: logs.map((l) => JSON.parse(JSON.stringify(l))),
+      scheduler: {
+        ...getWhatsAppProviderInfo(),
+        nextRunIso: getNextSaturdayIst(),
+      },
+    });
+  } catch (err) {
+    console.error('List WhatsApp logs error:', err);
+    res.status(500).json({ message: 'Failed to load WhatsApp logs.' });
+  }
+});
+
+// POST /api/admin/whatsapp/send-now — manually trigger Saturday 9 AM reminder blast
+router.post('/whatsapp/send-now', async (req, res) => {
+  try {
+    const results = await runSaturdayWhatsAppBlast('manual_blast');
+    res.json({
+      count: results.length,
+      logs: results.map((r) => JSON.parse(JSON.stringify(r))),
+      scheduler: {
+        ...getWhatsAppProviderInfo(),
+        nextRunIso: getNextSaturdayIst(),
+      },
+    });
+  } catch (err) {
+    console.error('WhatsApp blast error:', err);
+    res.status(500).json({ message: 'Failed to run WhatsApp reminder blast.' });
+  }
 });
 
 export default router;

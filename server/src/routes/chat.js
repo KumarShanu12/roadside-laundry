@@ -5,6 +5,9 @@ import { ChatMessage } from '../models/ChatMessage.js';
 
 const router = express.Router();
 
+const INR_RATE = () => Number(process.env.USD_TO_INR_RATE) || 85;
+const inr = (usd) => `₹${Math.round(Number(usd || 0) * INR_RATE()).toLocaleString('en-IN')}`;
+
 const getWhatsAppNumber = () =>
   (process.env.WHATSAPP_NUMBER || '917541874701').replace(/\D/g, '');
 
@@ -43,13 +46,13 @@ const formatContextPrompt = ({ services, activePromos, orders, user }) => {
   const srvLines = services
     .map(
       (s) =>
-        `- ${s.name} (${s.category}): $${Number(s.price).toFixed(2)}/${s.unit}, ${s.turnaroundHours}h standard — ${s.description}`
+        `- ${s.name} (${s.category}): ${inr(s.price)}/${s.unit}, ${s.turnaroundHours}h standard — ${s.description}`
     )
     .join('\n');
   const promoLines = activePromos
     .map(
       (p) =>
-        `- ${p.code}: ${p.discountType === 'percent' ? `${p.value}% off` : `$${p.value} off`}, min $${p.minOrder}, max $${p.maxDiscount} (${p.description})`
+        `- ${p.code}: ${p.discountType === 'percent' ? `${p.value}% off` : `${inr(p.value)} off`}, min ${inr(p.minOrder)}, max ${inr(p.maxDiscount)} (${p.description})`
     )
     .join('\n');
 
@@ -62,7 +65,7 @@ const formatContextPrompt = ({ services, activePromos, orders, user }) => {
       .slice(0, 10)
       .map((o) => {
         const items = (o.items || []).map((i) => `${i.quantity}x ${i.name}`).join(', ');
-        return `  * ${o.orderNumber} | status=${o.status} | total=$${Number(o.total).toFixed(2)} | pickup=${o.pickupDate} (${o.pickupSlot}) | delivery=${o.deliveryDate} (${o.deliverySlot}) | driver=${o.assignedDriver} | payment=${o.paymentMethod}/${o.paymentStatus} | items=[${items}]`;
+        return `  * ${o.orderNumber} | status=${o.status} | total=${inr(o.total)} | pickup=${o.pickupDate} (${o.pickupSlot}) | delivery=${o.deliveryDate} (${o.deliverySlot}) | driver=${o.assignedDriver} | payment=${o.paymentMethod}/${o.paymentStatus} | items=[${items}]`;
       })
       .join('\n');
     userSection = [
@@ -216,19 +219,19 @@ const runAtlasSmartEngine = (rawMsg, { services, activePromos, orders, user }) =
     const total = Math.max(0, subtotal + expressFee - discount) + tax;
 
     const lines = qtyMatches.map(
-      (x) => `• **${x.qty}× ${x.srv.name}** = $${x.sub.toFixed(2)}`
+      (x) => `• **${x.qty}× ${x.srv.name}** = ${inr(x.sub)}`
     );
     const summary = [
       `Here's your live quote calculated from our catalog:`,
       ...lines,
-      `• Subtotal: $${subtotal.toFixed(2)}`,
-      ...(wantsExpress ? [`• Express 24h (+40%): +$${expressFee.toFixed(2)}`] : []),
-      ...(bestPromo ? [`• Best Promo (**${bestPromo.code}**): -$${discount.toFixed(2)}`] : []),
-      `• Est. Tax (8%): $${tax.toFixed(2)}`,
-      `**Estimated Total: $${total.toFixed(2)}** (+${Math.round(total)} reward pts!)`,
+      `• Subtotal: ${inr(subtotal)}`,
+      ...(wantsExpress ? [`• Express 24h (+40%): +${inr(expressFee)}`] : []),
+      ...(bestPromo ? [`• Best Promo (**${bestPromo.code}**): -${inr(discount)}`] : []),
+      `• Est. Tax (8%): ${inr(tax)}`,
+      `**Estimated Total: ${inr(total)}** (+${Math.round(total)} reward pts!)`,
     ].join('\n');
 
-    waText = `Hi Roadside Laundry! I got a quote of $${total.toFixed(2)} for: ${qtyMatches
+    waText = `Hi Roadside Laundry! I got a quote of ${inr(total)} for: ${qtyMatches
       .map((x) => `${x.qty}x ${x.srv.name}`)
       .join(', ')}.`;
     return { reply: summary, waText, quickReplies: ['Active offers', 'Check my order', 'Chat on WhatsApp'] };
@@ -254,7 +257,7 @@ const runAtlasSmartEngine = (rawMsg, { services, activePromos, orders, user }) =
         const pretty = target.status.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
         waText = `Hi Roadside Laundry! Question about order ${target.orderNumber} (${pretty}).`;
         return {
-          reply: `**${target.orderNumber}** is **${pretty}**.\n• Items: ${items}\n• Pickup: ${target.pickupDate} (${target.pickupSlot})\n• Delivery: ${target.deliveryDate}\n• Driver: ${target.assignedDriver || 'Unassigned'}\n• Total: $${Number(target.total).toFixed(2)} (${target.paymentMethod}, ${target.paymentStatus})`,
+          reply: `**${target.orderNumber}** is **${pretty}**.\n• Items: ${items}\n• Pickup: ${target.pickupDate} (${target.pickupSlot})\n• Delivery: ${target.deliveryDate}\n• Driver: ${target.assignedDriver || 'Unassigned'}\n• Total: ${inr(target.total)} (${target.paymentMethod}, ${target.paymentStatus})`,
           waText,
           quickReplies: ['All my orders', 'My rewards', 'Chat on WhatsApp'],
         };
@@ -273,10 +276,10 @@ const runAtlasSmartEngine = (rawMsg, { services, activePromos, orders, user }) =
         .reduce((s, o) => s + Number(o.total || 0), 0);
       const top = orders
         .slice(0, 4)
-        .map((o) => `• **${o.orderNumber}** — ${o.status.replace(/_/g, ' ')} ($${Number(o.total).toFixed(2)})`)
+        .map((o) => `• **${o.orderNumber}** — ${o.status.replace(/_/g, ' ')} (${inr(o.total)})`)
         .join('\n');
       return {
-        reply: `You have **${orders.length} order(s)** (${active.length} active), lifetime spend **$${spent.toFixed(2)}**:\n${top || '• No orders yet.'}\n\nAsk about any order # (e.g. *FF-2026-1041*) for full details!`,
+        reply: `You have **${orders.length} order(s)** (${active.length} active), lifetime spend **${inr(spent)}**:\n${top || '• No orders yet.'}\n\nAsk about any order # (e.g. *FF-2026-1041*) for full details!`,
         waText,
         quickReplies: ['My rewards', 'Calculate a quote', 'Chat on WhatsApp'],
       };
@@ -288,7 +291,7 @@ const runAtlasSmartEngine = (rawMsg, { services, activePromos, orders, user }) =
       const items = (latest.items || []).map((i) => `${i.quantity}× ${i.name}`).join(', ');
       waText = `Hi Roadside Laundry! Checking on my order ${latest.orderNumber} (${pretty}).`;
       return {
-        reply: `Your latest order **${latest.orderNumber}** is **${pretty}**:\n• Items: ${items}\n• Pickup: ${latest.pickupDate} (${latest.pickupSlot})\n• Driver: ${latest.assignedDriver || 'Unassigned'}\n• Total: $${Number(latest.total).toFixed(2)} (${latest.paymentStatus})`,
+        reply: `Your latest order **${latest.orderNumber}** is **${pretty}**:\n• Items: ${items}\n• Pickup: ${latest.pickupDate} (${latest.pickupSlot})\n• Driver: ${latest.assignedDriver || 'Unassigned'}\n• Total: ${inr(latest.total)} (${latest.paymentStatus})`,
         waText,
         quickReplies: ['All my orders', 'My rewards', 'Chat on WhatsApp'],
       };
@@ -326,7 +329,7 @@ const runAtlasSmartEngine = (rawMsg, { services, activePromos, orders, user }) =
     );
     const list = matched.length > 0 ? matched : services.slice(0, 6);
     const lines = list.map(
-      (s) => `• **${s.name}**: $${Number(s.price).toFixed(2)}/${s.unit} (${s.turnaroundHours}h)`
+      (s) => `• **${s.name}**: ${inr(s.price)}/${s.unit} (${s.turnaroundHours}h)`
     );
     return {
       reply: `Live prices from MongoDB Atlas:\n${lines.join('\n')}\n\nTry asking: *"How much for 5 kg wash and 2 shirts with express?"*`,
@@ -339,7 +342,7 @@ const runAtlasSmartEngine = (rawMsg, { services, activePromos, orders, user }) =
   if (/(promo|coupon|discount|offer|code|deal|save)/.test(q)) {
     const lines = activePromos.map(
       (p) =>
-        `• **${p.code}** — ${p.discountType === 'percent' ? `${p.value}% off` : `$${p.value} off`} (min $${p.minOrder})`
+        `• **${p.code}** — ${p.discountType === 'percent' ? `${p.value}% off` : `${inr(p.value)} off`} (min ${inr(p.minOrder)})`
     );
     return {
       reply: lines.length
@@ -353,7 +356,7 @@ const runAtlasSmartEngine = (rawMsg, { services, activePromos, orders, user }) =
   // 6. Express / slots / turnaround
   if (/(express|fast|urgent|24|hour|time|slot|schedule|open|today|tomorrow|add-on|addon|stain|eco|hanger)/.test(q)) {
     return {
-      reply: `**Turnaround & Care Options:**\n• **Express 24h:** +40% priority wash & next-day delivery\n• **Pickup windows:** 8 AM – 8 PM daily\n• **Add-ons:** Eco Detergent ($2.50), Stain Rescue ($4.00), Contour Hangers ($2.50)\n\nNeed same-day rush pickup? Message us on WhatsApp!`,
+      reply: `**Turnaround & Care Options:**\n• **Express 24h:** +40% priority wash & next-day delivery\n• **Pickup windows:** 8 AM – 8 PM daily\n• **Add-ons:** Eco Detergent (${inr(2.5)}), Stain Rescue (${inr(4)}), Contour Hangers (${inr(2.5)})\n\nNeed same-day rush pickup? Message us on WhatsApp!`,
       waText: `Hi Roadside Laundry! I'd like an urgent/express pickup.`,
       quickReplies: ['5 kg wash and 2 shirts', 'Active offers', 'Chat on WhatsApp'],
     };

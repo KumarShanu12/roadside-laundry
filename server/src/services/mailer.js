@@ -13,7 +13,8 @@ const escapeHtml = (str = '') =>
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
 
-const money = (n) => `$${Number(n || 0).toFixed(2)}`;
+const INR_RATE = Number(process.env.USD_TO_INR_RATE) || 85;
+const money = (n) => `₹${Math.round(Number(n || 0) * INR_RATE).toLocaleString('en-IN')}`;
 
 const hasRealSmtp = () =>
   Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
@@ -161,7 +162,7 @@ const buildWelcomeLoginHtml = ({ user, clientUrl }) => {
           ? `<div style="padding:16px 20px;border:1px dashed #06b6d4;border-radius:14px;background:#ecfeff;text-align:center;">
               <div style="font-size:12px;color:#0e7490;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;">Limited-Time Offer</div>
               <div style="font-size:18px;font-weight:800;color:#0f172a;margin:4px 0;">20% OFF with code <span style="font-family:monospace;color:#0e7490;">FRESH20</span></div>
-              <div style="font-size:12px;color:#64748b;">Apply at checkout on orders over $25</div>
+              <div style="font-size:12px;color:#64748b;">Apply at checkout on qualifying orders</div>
             </div>`
           : ''
       }

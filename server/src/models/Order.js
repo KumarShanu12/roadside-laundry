@@ -71,6 +71,8 @@ const orderSchema = new mongoose.Schema(
     statusHistory: { type: [statusHistorySchema], default: [] },
     paymentMethod: { type: String, enum: ['Card', 'UPI', 'Cash on Delivery'], default: 'Card' },
     paymentStatus: { type: String, enum: ['pending', 'paid', 'refunded'], default: 'pending' },
+    paymentRef: { type: String, default: '' },
+    paymentProvider: { type: String, default: '' },
     assignedDriver: { type: String, default: 'Unassigned' },
     rewardPointsEarned: { type: Number, default: 0 },
   },

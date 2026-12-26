@@ -22,15 +22,24 @@ import {
 } from 'lucide-react';
 import { api } from '../api';
 import { useAuth } from '../context/AuthContext';
+import { useLang } from '../context/LanguageContext';
 import Navbar from '../components/Navbar';
 import InteractiveButton from '../components/InteractiveButton';
 import ServiceIcon from '../components/ServiceIcon';
 import WashingScene from '../components/WashingScene';
 import { SERVICE_CATEGORIES, formatMoney } from '../utils/constants';
+import { useSeo } from '../utils/useSeo';
 
 export default function LandingPage() {
+  useSeo({
+    title: 'Roadside Laundry — Doorstep Pickup, Wash & Fold, Dry Cleaning',
+    description:
+      'Book doorstep laundry pickup in 60 seconds. Eco-friendly wash & fold, dry cleaning, steam press, sneaker spa & 24h express delivery with instant UPI payment.',
+    robots: 'index, follow',
+  });
   const navigate = useNavigate();
   const { user, isAdmin } = useAuth();
+  const { t } = useLang();
   const [services, setServices] = useState([]);
   const [promos, setPromos] = useState([]);
   const [activeCategory, setActiveCategory] = useState('All');
@@ -134,20 +143,18 @@ export default function LandingPage() {
             >
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/20 glass-card text-xs font-semibold text-cyan-200">
                 <Sparkles className="w-3.5 h-3.5 text-cyan-300" />
-                <span>Next-Day Doorstep Laundry • 100% Eco-Friendly Solvents</span>
+                <span>{t('heroBadge')}</span>
               </div>
 
               <h1 className="font-display font-extrabold text-4xl sm:text-5xl lg:text-6xl leading-[1.06] tracking-tight">
-                Laundry day,{' '}
+                {t('heroTitle1')}{' '}
                 <span className="bg-gradient-to-r from-cyan-300 via-teal-200 to-emerald-300 bg-clip-text text-transparent">
-                  effortlessly crisp.
+                  {t('heroTitle2')}
                 </span>
               </h1>
 
               <p className="text-base sm:text-lg text-slate-300 max-w-xl leading-relaxed">
-                Schedule pickup in seconds, track every wash &amp; fold stage live, and get
-                freshly pressed garments delivered right back to your door — powered by smart
-                fabric care.
+                {t('heroDesc')}
               </p>
 
               {/* Hero CTAs */}
@@ -158,7 +165,7 @@ export default function LandingPage() {
                   iconRight={ArrowRight}
                   onClick={() => navigate(user ? (isAdmin ? '/admin' : '/dashboard?tab=book') : '/login')}
                 >
-                  {user ? (isAdmin ? 'Open Admin Console' : 'Book a Pickup') : 'Schedule Free Pickup'}
+                  {user ? (isAdmin ? t('adminConsole') : t('ctaBook')) : t('ctaBook')}
                 </InteractiveButton>
                 <InteractiveButton
                   size="lg"
@@ -166,22 +173,22 @@ export default function LandingPage() {
                   icon={ShieldCheck}
                   onClick={() => navigate('/login?role=admin')}
                 >
-                  Admin Portal
+                  {t('ctaAdmin')}
                 </InteractiveButton>
                 <a
                   href="#services"
                   className="px-4 py-3 text-sm font-semibold text-cyan-200 hover:text-white transition-colors"
                 >
-                  View Pricing ↓
+                  {t('ctaPricing')}
                 </a>
               </div>
 
               {/* Trust Strip */}
               <div className="grid grid-cols-3 gap-4 pt-6 border-t border-white/10 max-w-lg">
                 {[
-                  { value: '24h', label: 'Express turnaround' },
-                  { value: '4.9★', label: '12,000+ reviews' },
-                  { value: '99.8%', label: 'On-time delivery' },
+                  { value: '24h', label: t('statTurnaround') },
+                  { value: '4.9★', label: t('statReviews') },
+                  { value: '99.8%', label: t('statOntime') },
                 ].map((stat) => (
                   <div key={stat.label}>
                     <div className="font-display font-extrabold text-2xl sm:text-3xl text-white tabular-nums">
@@ -244,7 +251,7 @@ export default function LandingPage() {
         <section id="offers" className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-center gap-3">
             <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-cyan-700 dark:text-cyan-400">
-              <Tag className="w-3.5 h-3.5" /> Active Offers:
+              <Tag className="w-3.5 h-3.5" /> {t('activeOffers')}
             </span>
             {promos.slice(0, 3).map((promo) => (
               <button
@@ -268,13 +275,13 @@ export default function LandingPage() {
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
           <div>
             <span className="text-xs font-bold uppercase tracking-widest text-cyan-600 dark:text-cyan-400">
-              Transparent Pricing
+              {t('pricingEyebrow')}
             </span>
             <h2 className="font-display font-extrabold text-3xl sm:text-4xl mt-1.5 tracking-tight">
-              Pick your garments &amp; estimate instantly
+              {t('pricingTitle')}
             </h2>
             <p className="text-slate-500 dark:text-slate-400 mt-2 max-w-2xl">
-              Tap the <strong className="text-slate-700 dark:text-slate-200">+</strong> buttons to build your laundry bag right here — your selection carries straight into booking.
+              {t('pricingDesc')}
             </p>
           </div>
 
@@ -298,7 +305,7 @@ export default function LandingPage() {
             }`}
           >
             <Zap className={`w-4 h-4 ${expressPreview ? 'fill-slate-950' : 'text-amber-500'}`} />
-            Express 24h {expressPreview ? 'ON (+40%)' : 'OFF'}
+            {expressPreview ? t('expressOn') : t('expressOff')}
           </button>
         </div>
 
@@ -375,7 +382,7 @@ export default function LandingPage() {
                       icon={Plus}
                       onClick={() => updateQty(srv._id, 1)}
                     >
-                      Add
+                      {t('add')}
                     </InteractiveButton>
                   ) : (
                     <div className="inline-flex items-center gap-2 bg-cyan-600 text-white rounded-xl p-1 shadow-md shadow-cyan-600/25">
@@ -431,7 +438,7 @@ export default function LandingPage() {
                   sessionStorage.removeItem('freshfold_draft_cart');
                 }}
               >
-                Clear
+                {t('clear')}
               </InteractiveButton>
               <InteractiveButton
                 variant="primary"
@@ -439,7 +446,7 @@ export default function LandingPage() {
                 iconRight={ArrowRight}
                 onClick={handleBookEstimate}
               >
-                Continue to Book
+                {t('continueBook')}
               </InteractiveButton>
             </div>
           </motion.div>
@@ -454,10 +461,10 @@ export default function LandingPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-2xl mx-auto mb-14">
             <span className="text-xs font-bold uppercase tracking-widest text-cyan-600 dark:text-cyan-400">
-              Effortless Workflow
+              {t('howEyebrow')}
             </span>
             <h2 className="font-display font-extrabold text-3xl sm:text-4xl mt-1.5 tracking-tight">
-              From hamper to hanger in 4 steps
+              {t('howTitle')}
             </h2>
           </div>
 
@@ -520,37 +527,37 @@ export default function LandingPage() {
       <section id="reviews" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
         <div className="text-center max-w-2xl mx-auto mb-12">
           <span className="text-xs font-bold uppercase tracking-widest text-cyan-600 dark:text-cyan-400">
-            Loved by Locals
+            {t('reviewsEyebrow')}
           </span>
           <h2 className="font-display font-extrabold text-3xl sm:text-4xl mt-1.5 tracking-tight">
-            Why customers never go back to laundromats
+            {t('reviewsTitle')}
           </h2>
         </div>
 
         <div className="grid md:grid-cols-3 gap-6">
           {[
             {
-              name: 'Maya Patel',
-              role: 'Product Designer',
+              name: 'Priya Sharma',
+              role: 'Patna • IT Engineer',
               quote:
-                'The live status tracker is addictive! My dress shirts came back crisper than ever and the lavender breeze scent is unreal.',
-              initials: 'MP',
+                'Boring Road se pickup aur agle din crisp ironing delivery! UPI payment aur Saturday 9 AM reminder ekdum mast feature hai.',
+              initials: 'PS',
               color: '#0891B2',
             },
             {
-              name: 'Liam Carter',
-              role: 'Architect',
+              name: 'Rohit Verma',
+              role: 'Lucknow • Architect',
               quote:
-                'Express 24h literally saved me before a client pitch. My two-piece suit looked brand new and arrived right in the delivery window.',
-              initials: 'LC',
+                'Express 24h saved me before my wedding function. My suit came back looking brand new with zero hassle.',
+              initials: 'RV',
               color: '#4F46E5',
             },
             {
-              name: 'Sofia Reyes',
-              role: 'Founder',
+              name: 'Anjali Singh',
+              role: 'Varanasi • Founder',
               quote:
-                'The Sneaker Spa + Duvet refresh combo is genius. Everything feels boutique-hotel clean and the rewards points add up fast.',
-              initials: 'SR',
+                'Sneaker Spa + blanket refresh is amazing, aur Bhojpuri/Hindi language option se ghar ke sab log easily book kar lete hain!',
+              initials: 'AS',
               color: '#059669',
             },
           ].map((review) => (
@@ -589,10 +596,10 @@ export default function LandingPage() {
           <div className="rounded-3xl bg-gradient-to-r from-cyan-600 via-teal-600 to-indigo-600 p-8 sm:p-12 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 mb-14 shadow-2xl">
             <div className="text-white max-w-xl">
               <h3 className="font-display font-extrabold text-2xl sm:text-3xl tracking-tight">
-                Ready to reclaim your weekends?
+                {t('ctaBottomTitle')}
               </h3>
               <p className="text-cyan-100 mt-2 text-sm sm:text-base">
-                Join today and get 50 bonus reward points plus $10 off with code{' '}
+                Join today and get 50 bonus reward points plus ₹850 off with code{' '}
                 <strong className="font-mono bg-white/15 px-2 py-0.5 rounded">FIRST10</strong>.
               </p>
             </div>
@@ -603,7 +610,7 @@ export default function LandingPage() {
                 iconRight={ArrowRight}
                 onClick={() => navigate('/login?mode=register')}
               >
-                Create Free Account
+                {t('ctaBottomBtn')}
               </InteractiveButton>
             </div>
           </div>
